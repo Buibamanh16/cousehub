@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .database import engine
 from .schemas import EnrollmentCreate
+from .section_filters import filter_sections
 from fastapi.middleware.cors import CORSMiddleware
 
 logging.basicConfig(level=logging.INFO)
@@ -115,10 +116,14 @@ def get_course(course_code: str) -> dict[str, object]:
 
 
 @app.get("/sections")
-def list_sections() -> list[dict[str, object]]:
+def list_sections(
+    course_code: str | None = None,
+    available_only: bool = False,
+) -> list[dict[str, object]]:
     sql = """
         SELECT
             class_id,
+            course_code,
             capacity,
             enrolled,
             remaining
@@ -131,7 +136,12 @@ def list_sections() -> list[dict[str, object]]:
             text(sql)
         ).mappings().all()
 
-    return [dict(row) for row in rows]
+    section_rows = [dict(row) for row in rows]
+    return filter_sections(
+        section_rows,
+        course_code=course_code,
+        available_only=available_only,
+    )
 @app.get("/students/{student_id}/enrollments")
 def get_student_enrollments(
     student_id: str,
