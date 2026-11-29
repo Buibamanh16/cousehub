@@ -33,3 +33,24 @@
 - PR: (Điền link PR sau khi tạo ở Bước 4)
 - Reviewer: (Tên thành viên review)
 - CI run: (Điền trạng thái pass/fail sau khi push)
+
+## Kết quả Bài tập mở rộng (Bài 1 - Bài 4)
+
+### Bài 1: Kiểm thử hợp đồng OpenAPI & CI bắt lỗi
+
+- Đã bổ sung assertion kiểm tra `"/sections" in paths` và `"get" in paths["/sections"]` trong `backend/tests/test_openapi_contract.py`.
+- Khi cố tình đổi `"get"` thành `"post"` và push, GitHub Actions job `backend` báo đỏ ngay tại bước `pytest` (`AssertionError`), chặn không cho chạy tiếp job `docker`. Sau khi khôi phục về `"get"`, toàn bộ pipeline xanh trở lại.
+
+### Bài 2: Lỗi cấu hình có kiểm soát (`DB_HOST=localhost`)
+
+- Hiện tượng: Container `backend` báo trạng thái `unhealthy`; trình duyệt gọi `/api/sections` qua cổng `8080` nhận mã lỗi `502 Bad Gateway`.
+- Log ghi nhận: `psycopg.OperationalError: connection to server at "127.0.0.1", port 5432 failed: Connection refused` do `localhost` trong container trỏ vào chính container thay vì máy host.
+- Cách sửa: Đổi `DB_HOST=host.docker.internal` trong `backend/.env.docker` và chạy `docker compose up -d`.
+
+### Bài 3: Kiểm thử dựng lại trên máy thành viên khác
+
+- Thành viên nhóm đã thực hiện `git checkout week06-docker-ci`, tạo `backend/.env.docker` từ file mẫu theo `README.md` và chạy thành công `docker compose up --build` trên máy độc lập, truy cập ổn định tại `http://127.0.0.1:8080`.
+
+### Bài 4: Mở rộng CI bằng bước Lint (`ruff check backend`)
+
+- Giá trị thực tế: Bước `ruff check backend` tự động phát hiện sớm các lỗi tĩnh phổ biến trong mã nguồn Python mà `compileall` hay `pytest` dễ bỏ sót như: import không sử dụng (`F401`), biến khai báo nhưng không dùng (`F841`), tham chiếu biến chưa định nghĩa (`F821`), hoặc lỗi cú pháp/format trước khi đóng gói Docker image.
